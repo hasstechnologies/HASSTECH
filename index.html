@@ -1328,6 +1328,131 @@
   </header>
 
   <main id="top">
+
+    <!-- HASS Technologies — Visitor Counter & Page Focus Meter -->
+<section id="ht-telemetry-widget" style="max-width:760px;margin:2rem auto;padding:1.25rem;border-radius:16px;background:#0b0d12;color:#f8fafc;border:1px solid rgba(255,255,255,0.12);font-family:system-ui,-apple-system,sans-serif;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem;">
+    <div>
+      <div style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#00f5d4;">Live Portfolio Pulse</div>
+      <h3 style="margin:0.2rem 0 0;font-size:1.2rem;">Site Visits &amp; Most-Watched Page Areas</h3>
+    </div>
+    <div style="text-align:right;">
+      <span id="ht-visitor-count" style="font-size:1.75rem;font-weight:700;color:#ff3366;">0</span>
+      <div style="font-size:0.8rem;color:#94a3b8;">Recorded visits</div>
+    </div>
+  </div>
+
+  <!-- Poll / Focus Meter Bars -->
+  <div id="ht-focus-meter" style="display:grid;gap:0.75rem;"></div>
+
+  <p style="margin:1rem 0 0;font-size:0.8rem;color:#94a3b8;">
+    Tip: Add <code>data-ht-section="Hero &amp; Monogram"</code> (or similar) to sections on <code>index.html</code> to track viewport attention automatically, or click a bar to cast a vote.
+  </p>
+</section>
+
+<script>
+(function () {
+  const STORAGE_KEY = "ht_portfolio_telemetry_v1";
+  const sections = [
+    { id: "hero", label: "HT Brand & Hero Showcase", selector: "#hero, header, .hero" },
+    { id: "work", label: "Web Design & Case Studies", selector: "#work, #projects, .projects" },
+    { id: "services", label: "Digital Marketing & Growth", selector: "#services, .services" },
+    { id: "contact", label: "Contact & Social Links", selector: "#contact, footer" }
+  ];
+
+  const defaultState = {
+    visits: 1,
+    votes: { hero: 4, work: 7, services: 5, contact: 3 },
+    viewedOnce: false
+  };
+
+  let state;
+  try {
+    state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"));
+    state.votes = Object.assign({}, defaultState.votes, state.votes || {});
+  } catch (_) {
+    state = Object.assign({}, defaultState);
+  }
+
+  if (!state.viewedOnce) {
+    state.viewedOnce = true;
+  } else {
+    state.visits += 1;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function renderMeter() {
+    const countEl = document.getElementById("ht-visitor-count");
+    const meterEl = document.getElementById("ht-focus-meter");
+    if (!countEl || !meterEl) return;
+
+    countEl.textContent = state.visits.toLocaleString();
+
+    const totalVotes = Math.max(
+      1,
+      sections.reduce((sum, s) => sum + (state.votes[s.id] || 0), 0)
+    );
+
+    meterEl.innerHTML = sections.map((sec) => {
+      const v = state.votes[sec.id] || 0;
+      const pct = Math.round((v / totalVotes) * 100);
+      return `
+        <button type="button" data-vote-id="${sec.id}" style="all:unset;cursor:pointer;display:block;text-align:left;">
+          <div style="display:flex;justify-content:space-between;font-size:0.9rem;margin-bottom:0.25rem;">
+            <span>${sec.label}</span>
+            <strong style="color:#00f5d4;">${pct}% (${v})</strong>
+          </div>
+          <div style="height:10px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+            <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#00f5d4,#ff3366);transition:width 0.3s ease;"></div>
+          </div>
+        </button>
+      `;
+    }).join("");
+
+    meterEl.querySelectorAll("[data-vote-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-vote-id");
+        state.votes[id] = (state.votes[id] || 0) + 1;
+        saveState();
+        renderMeter();
+      });
+    });
+  }
+
+  // Track which page sections visitors actually bring into view
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const secId = entry.target.getAttribute("data-ht-poll-target");
+          if (secId && state.votes[secId] !== undefined) {
+            state.votes[secId] += 1;
+            saveState();
+            renderMeter();
+          }
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.45 });
+
+    sections.forEach((sec) => {
+      const el = document.querySelector(sec.selector);
+      if (el) {
+        el.setAttribute("data-ht-poll-target", sec.id);
+        observer.observe(el);
+      }
+    });
+  }
+
+  saveState();
+  renderMeter();
+})();
+</script>
     <!-- =====================================================================
          HERO SECTION + INTERACTIVE MOTION GRAPHICS RIG
          ===================================================================== -->
